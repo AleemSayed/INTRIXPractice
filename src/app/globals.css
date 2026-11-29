@@ -1194,3 +1194,26 @@ h3 {
     width: min(260px, calc(100vw - 32px));
   }
 }
+
+.remove-file-button {
+  background: transparent !important;
+  color: #dc2626 !important;
+  border: none !important;
+  padding: 2px 8px !important;
+  font-size: 24px !important;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 50%;
+  min-width: 30px;
+}
+
+.remove-file-button:hover {
+  background: #fee2e2 !important;
+  color: #b91c1c !important;
+}
+
+.remove-file-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
