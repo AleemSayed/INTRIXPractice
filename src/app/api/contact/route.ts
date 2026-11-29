@@ -4,8 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
   try {
-    // Verify that the visitor is logged in.
+    // 1. Verify the logged-in user
     const supabase = await createClient();
+
     const {
       data: { user },
       error: authError,
@@ -18,7 +19,20 @@ export async function POST(request: Request) {
       );
     }
 
-    // Address of yesterday's FastAPI application.
+    // 2. Retrieve the verified user's access token
+    const {
+      data: { session },
+      error: sessionError,
+    } = await supabase.auth.getSession();
+
+    if (sessionError || !session?.access_token) {
+      return NextResponse.json(
+        { error: "Your login session has expired. Please log in again." },
+        { status: 401 }
+      );
+    }
+
+    // 3. Get the backend URL
     const backendUrl = process.env.INTRIX_CONTACT_API_URL;
 
     if (!backendUrl) {
@@ -28,10 +42,17 @@ export async function POST(request: Request) {
       );
     }
 
+    // 4. Read the submitted form
     const incoming = await request.formData();
     const outgoing = new FormData();
 
-    for (const field of ["name", "phone", "email", "subject", "message"]) {
+    for (const field of [
+      "name",
+      "phone",
+      "email",
+      "subject",
+      "message",
+    ]) {
       const value = incoming.get(field);
 
       if (typeof value !== "string" || !value.trim()) {
@@ -44,6 +65,7 @@ export async function POST(request: Request) {
       outgoing.append(field, value);
     }
 
+    // 5. Forward attachments
     const attachments = incoming.getAll("files");
 
     for (const attachment of attachments) {
@@ -52,13 +74,17 @@ export async function POST(request: Request) {
       }
     }
 
-    // Forward the form and attachments to the existing FastAPI backend.
+    // 6. Forward the verified access token to FastAPI
     const upstream = await fetch(backendUrl, {
       method: "POST",
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+      },
       body: outgoing,
       cache: "no-store",
     });
 
+    // 7. Read backend response
     const responseText = await upstream.text();
 
     let result: Record<string, unknown>;
@@ -66,7 +92,9 @@ export async function POST(request: Request) {
     try {
       result = JSON.parse(responseText);
     } catch {
-      result = { error: "The contact service returned an invalid response." };
+      result = {
+        error: "The contact service returned an invalid response.",
+      };
     }
 
     if (!upstream.ok) {
@@ -84,6 +112,7 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json(result, { status: 200 });
+
   } catch (error) {
     console.error("Contact API error:", error);
 

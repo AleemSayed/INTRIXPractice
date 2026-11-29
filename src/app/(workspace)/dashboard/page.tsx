@@ -1,7 +1,51 @@
 
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
 
 export default function DashboardPage() {
+  const [documentCount, setDocumentCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadDocumentCount() {
+      try {
+        const response = await fetch("/api/documents", {
+          method: "GET",
+          cache: "no-store",
+        });
+
+        if (!response.ok) {
+          throw new Error("Unable to load documents.");
+        }
+
+        const result = await response.json();
+
+        if (!cancelled) {
+          setDocumentCount(
+            Array.isArray(result.documents)
+              ? result.documents.length
+              : 0
+          );
+        }
+      } catch (error) {
+        console.error("Dashboard document count error:", error);
+
+        if (!cancelled) {
+          setDocumentCount(null);
+        }
+      }
+    }
+
+    loadDocumentCount();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
     <div className="page-container">
       <div className="page-heading">
@@ -29,10 +73,23 @@ export default function DashboardPage() {
           <span className="card-link">Open contact form →</span>
         </Link>
 
-        <Link href="/chat" className="dashboard-card">
+        <Link href="/documents" className="dashboard-card">
           <span className="card-icon">03</span>
+          <h2>Documents</h2>
+          <p>
+            {documentCount === null
+              ? "Manage and access your uploaded documents."
+              : `${documentCount} documents uploaded to your workspace.`}
+          </p>
+          <span className="card-link">View documents →</span>
+        </Link>
+
+        <Link href="/chat" className="dashboard-card">
+          <span className="card-icon">04</span>
           <h2>AI Chatbot</h2>
-          <p>Ask questions about registered users.</p>
+          <p>
+            Ask questions about registered users and your uploaded documents.
+          </p>
           <span className="card-link">Start chatting →</span>
         </Link>
       </div>

@@ -10,6 +10,7 @@ const navigation = [
   { label: "Dashboard", href: "/dashboard" },
   { label: "Registered Users", href: "/users" },
   { label: "Contact Us", href: "/contact" },
+  { label: "Documents", href: "/documents" },
   { label: "AI Chatbot", href: "/chat" },
 ];
 
@@ -142,7 +143,10 @@ export default function SiteShell({
       );
 
     if (addressError) {
-      setError("Profile saved, but address could not be saved: " + addressError.message);
+      setError(
+        "Profile saved, but address could not be saved: " +
+          addressError.message
+      );
       setSaving(false);
       return;
     }
